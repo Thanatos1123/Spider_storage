@@ -1,0 +1,29 @@
+name: Verify and stage catalog
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: Batch 1 to 4
+        required: true
+        type: number
+      draft:
+        description: Existing draft release ID
+        required: true
+        type: number
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'Thanatos1123/Spider_storage' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    concurrency: stage-${{ inputs.batch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/stage.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH: ${{ inputs.batch }}
+          DRAFT: ${{ inputs.draft }}
