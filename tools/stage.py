@@ -1,13 +1,45 @@
 """Copy verified files to unpublished Spider_storage drafts. Never publish or overwrite assets."""
-import hashlib, json, os, re, subprocess, tempfile
+import hashlib, json, os, re, subprocess, tempfile, time
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
 from pathlib import Path
 from urllib.parse import urlparse
 
 repo = 'Thanatos1123/Spider_storage'
 api = 'repos/' + repo
 
-def github(path, *args):
-    return json.loads(subprocess.check_output(['gh','api',api+path,*args]))
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args):
+        return None
+
+def github(path, data=None):
+    domain='api.github.com' if data is None else 'uploads.github.com'
+    headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'}
+    if data is not None:
+        headers['Content-Type']='application/octet-stream'
+    request=Request('https://'+domain+'/'+api+path,data=data,headers=headers)
+    for attempt in range(6):
+        try:
+            with build_opener(NoRedirect()).open(request,timeout=120) as response:
+                return json.load(response)
+        except HTTPError as error:
+            if error.code in (403,429):
+                delay=int(error.headers.get('Retry-After','0'))
+                if error.headers.get('X-RateLimit-Remaining')=='0':
+                    delay=max(delay,int(error.headers.get('X-RateLimit-Reset','0'))-int(time.time())+10)
+                if delay<=0 and 'rate limit' in error.read().decode(errors='replace').lower():
+                    delay=60*(2**attempt)
+                if not 0<delay<=3700: raise
+            elif error.code>=500 and data is None:
+                delay=5*(attempt+1)
+            else:
+                raise
+            print('GitHub retry in',delay,'seconds',flush=True)
+            time.sleep(delay)
+        except (URLError,TimeoutError):
+            if data is not None: raise
+            time.sleep(10)
+    raise RuntimeError('Retry budget exhausted')
 
 def plan():
     rows = json.loads(Path('mapping.json').read_text())
@@ -53,7 +85,8 @@ def upload(batch, rid, items):
             subprocess.run(['curl','-fsS','--max-time','90','--retry','3','--max-filesize',str(obj['bytes']),'-o',str(file),obj['originalURL']],check=True,env={k:v for k,v in os.environ.items() if k!='GH_TOKEN'})
             digest=verify(file.read_bytes(),obj)
             if key not in existing:
-                subprocess.run(['gh','release','upload',tag,str(file),'--repo',repo],check=True)
+                asset=github(f'/releases/{rid}/assets?name={key}',file.read_bytes())
+                assert asset['name']==key and asset['digest']==digest and asset['size']==obj['bytes']
             file.unlink()
             report[key]=digest
     result=draft(rid,tag)
