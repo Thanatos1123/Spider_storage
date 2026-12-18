@@ -1,10 +1,20 @@
 {
   "FkCensorData_12/tracks/108484223": {
     "bytes": 6838775,
-    "gitBlob": "373cf3acd612a48c888bc5cd38d0c62d7ce44db0"
+    "gitBlob": "373cf3acd612a48c888bc5cd38d0c62d7ce44db0",
+    "storage": {
+      "file": "unlisted-108484223",
+      "release": "music-02",
+      "sha256": "a0ee3b8f3c151fc77cd99d5198f1166b252ba74affe4dd730bf6169c5b235070"
+    }
   },
   "FkCensorData_12/tracks/42498655": {
     "bytes": 10164096,
-    "gitBlob": "d328edf857cfb5a88dc577447b02cde51d27e1e8"
+    "gitBlob": "d328edf857cfb5a88dc577447b02cde51d27e1e8",
+    "storage": {
+      "file": "unlisted-42498655",
+      "release": "music-02",
+      "sha256": "b17729192e6a50414f8aa2b488d717894cad09d513479d564f9b1a317468629e"
+    }
   }
 }
